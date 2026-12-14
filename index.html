@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salary planner</title>
+<meta name="claude:search" content="A payday salary planner that splits a monthly salary into bills, loan EMIs, savings goals and free spending money. It works out a daily spending limit until the next payday and lets you log each day's spending. It includes monthly reports with spending by category and a day-by-day chart, and a monthly amount for family. You can back up to Google Drive, download a backup file, or copy a backup code and restore it later. Soft sage background with white rounded cards, lime buttons, a grid-paper hero card with a big safe-to-spend figure and a percent-used ring, and a pay-cycle split bar, in Indian rupees. Salary receipts can be logged each month so changes in pay are tracked. Similar to an envelope budgeting or paycheck planner app.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0B0D10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Salary planner">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly phone money app, calm and exact
+   IDEA: a pocket planner on graph paper — today's safe-to-spend figure is the hero
+   PICTURE: big safe-to-spend number on a grid-paper card with a "% used" ring
+   COLOUR and TYPE: sage ground, white cards, lime #C8F560 actions, olive, amber, blue; Inter
+   LAYOUT: greeting, hero card, pay-cycle split card, lists, reports, backup */
+:root{color-scheme:light dark;--bg:light-dark(#F2F4F0,#0B0D10);--ink:light-dark(#0E1210,#F3F5F7);--mut:light-dark(#5E6570,#8D95A1);--line:light-dark(#E2E5DF,#262B32);--card:light-dark(#FFFFFF,#14171C);--card2:light-dark(#F0F2EE,#1B1F25);--y:#C8F560;--acc:light-dark(#3F6B00,#C8F560);--free:light-dark(#2563EB,#6AA8FF);--grid:light-dark(rgba(14,18,16,.05),rgba(255,255,255,.045));--bill:light-dark(#B26A00,#FFB547);--emi:light-dark(#8a4f7d,#c992bd);--sav:light-dark(#3F6B00,#9fd34a);--sp:light-dark(#0E1210,#F3F5F7);--fam:light-dark(#c2410c,#fb9a5b);--bad:light-dark(#D93A3A,#FF6B6B)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2{margin:0;line-height:1.1;text-wrap:balance;letter-spacing:-.02em}h2{font-size:21px;font-weight:700}
+.mut{color:var(--mut)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input,select{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{min-height:44px;border-radius:16px;border:0;background:var(--y);color:#0B0D10;padding:0 18px;font-weight:700;cursor:pointer}
+button.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button.x{background:transparent;border:0;color:var(--mut);padding:0 10px;font-size:20px;min-width:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(30px,5vw,42px);font-weight:800}
+.savebtn{position:relative;display:inline-flex;align-items:center;gap:8px;color:var(--bill);border-radius:999px;order:2}.savebtn span{color:var(--bill)}
+.dot{position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--bill);display:none}.dot.on{display:block}
+.top>div:first-child{flex:1 1 200px;order:1}.savebtn{flex:none;align-self:flex-start}.top .set{order:3;width:100%}
+[hidden]{display:none!important}
+.set{display:flex;flex-wrap:wrap;gap:10px}.set label{font-size:13px;color:var(--mut);display:grid;gap:4px}.set label:first-child{width:180px}.set label:last-child{width:120px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);margin-top:24px}
+.slab{position:relative;background-color:var(--card);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);border:1px solid var(--line);border-radius:28px;padding:clamp(20px,3vw,32px);display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:300px}
+.ring{position:absolute;top:clamp(20px,3vw,32px);right:clamp(16px,3vw,32px);width:118px;height:118px;border-radius:50%;display:grid;place-items:center}
+.ring>div{width:94px;height:94px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center;line-height:1.1}.ring b{font-size:22px}.ring small{font-size:13px;color:var(--mut)}
+.slab .top-l{padding-right:130px}
+@media(max-width:420px){.ring{width:92px;height:92px}.ring>div{width:72px;height:72px}.ring b{font-size:17px}.slab .top-l{padding-right:96px}}
+.big{font-size:clamp(50px,10vw,88px);font-weight:800;line-height:1;letter-spacing:-.03em;margin-top:6px}
+.slab .row{display:flex;flex-wrap:wrap;gap:8px}.slab .row>span{background:var(--card2);border-radius:999px;padding:7px 14px;font-weight:600;display:flex;gap:6px;align-items:baseline}
+.slab small{font-size:14px;font-weight:500;color:var(--mut)}.slab .top-l>small{display:block;font-size:15px}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.quick>*{flex:1 1 110px}.quick button{flex:1 1 90px}.quick input[type=date]{flex:1 1 150px}.quick input.past{border:2px solid var(--bill)}
+.split{display:flex;flex-direction:column;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:clamp(20px,3vw,32px)}
+.bar{display:flex;gap:4px;height:14px;border-radius:999px;overflow:hidden;background:var(--card2)}.bar div{border-radius:999px}
+.bar div{transition:width .5s}
+.leg{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.leg li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.warn{color:var(--bad);font-weight:700}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <div class="top">
+    <div><h1 id="greet">Hello</h1><p class="mut" style="margin:6px 0 0" id="cyc"></p></div>
+    <button type="button" class="ghost savebtn" id="hSave" aria-label="Save your data"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z"/></svg><span>Save</span><i class="dot" id="hDot"></i></button>
+    <div class="set">
+      <label>Usual monthly salary (₹)<input id="sal" type="number" inputmode="numeric" min="0"></label>
+      <label>Payday (date)<input id="pday" type="number" inputmode="numeric" min="1" max="31"></label>
+    </div>
+  </div>
+  <div class="hero">
+    <div class="slab">
+      <div class="ring" id="ring" role="img" aria-label="Share of today's limit used"><div><span><b class="num" id="rp">0%</b><br><small>used</small></span></div></div>
+      <div class="top-l"><small>Safe to spend today</small><div class="big num" id="today">₹0</div><div id="tmsg" style="font-weight:500;margin-top:8px;color:var(--mut)"></div></div>
+      <div>
+        <div class="row"><span><b class="num" id="dl"></b><small>daily limit</small></span><span><b class="num" id="fl"></b><small>left to spend</small></span><span><b class="num" id="dd"></b><small>days to payday</small></span></div>
+        <form class="quick" id="qf"><input id="qa" type="number" inputmode="decimal" min="0" step="any" placeholder="Spent now ₹" aria-label="Amount spent"><input id="qn" placeholder="On what?" aria-label="Note"><input id="qd" type="date" aria-label="Date spent"><select id="qc" aria-label="Category"></select><button>Add</button></form>
+      </div>
+    </div>
+    <div class="split">
+      <h2>This pay cycle</h2>
+      <div class="bar" id="bar" role="img" aria-label="Salary split"></div>
+      <ul class="leg" id="leg"></ul>
+      <p class="note" id="sample">Sample figures are filled in so you can see how it works. Change the salary, then edit or delete the items below.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.duo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin-bottom:20px}
+.ico{width:52px;height:52px;border-radius:16px;background:var(--card2);display:grid;place-items:center;color:var(--bill);flex:none}
+.bcard{flex-direction:row!important;align-items:center;gap:16px!important}
+.bcard .tx{flex:1}.bcard b{display:block;font-size:17px}
+.sstat{font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--card2);color:var(--mut)}.sstat.ok{background:var(--y);color:#0B0D10}
+.sadd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.sadd button{grid-column:1/-1}
+.qgot{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:760px){.duo{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0;padding-bottom:0">
+  <div class="duo">
+    <div class="card">
+      <h2 style="display:flex;justify-content:space-between;gap:8px;align-items:center">Salary this month <span class="sstat" id="sStat">Not received</span></h2>
+      <p class="note" style="margin:0" id="sNote"></p>
+      <div class="qgot" id="sQuick"><button type="button" id="sGot">Got my salary</button><button type="button" class="ghost" id="sDiff">Different amount</button></div>
+      <ul class="list" id="sList"></ul>
+      <form class="sadd" id="sf" hidden>
+        <input id="sa" type="number" inputmode="numeric" min="0" placeholder="Amount ₹" required aria-label="Amount received">
+        <input id="sdt" type="date" aria-label="Date received">
+        <select id="sk" aria-label="Type"><option value="salary">Salary</option><option value="bonus">Bonus / incentive / extra</option><option value="cut">Deduction (leave, advance, fine)</option></select>
+        <input id="sn" placeholder="Note (optional)" aria-label="Note">
+        <button>Save receipt</button>
+      </form>
+    </div>
+    <div class="card bcard" id="bCard">
+      <div class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z"/></svg></div>
+      <div class="tx"><b>Save your data</b><span class="note" id="bStat" style="font-size:15px">Not backed up yet. Tap Save to download a backup file.</span></div>
+      <button type="button" class="ghost" id="bSave" style="color:var(--acc);border:0;background:transparent">Save</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.card h2{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.card h2 span{font-size:15px;color:var(--mut);font-weight:600}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.it{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.it .t{flex:1}.it .t b{display:block;font-weight:600}.it .t small{color:var(--mut);font-size:13px}
+.it.done .t b{text-decoration:line-through;color:var(--mut)}
+.chk{width:22px;height:22px;min-height:0;accent-color:var(--acc);flex:none}
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.prog div{height:100%;background:var(--acc);border-radius:4px}
+.add{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.8fr);gap:8px}.add button{grid-column:1/-1}
+.empty{color:var(--mut);font-size:14px;padding:8px 0}
+.mini{min-height:36px;padding:0 10px;font-size:13px}
+@media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="cols">
+    <div class="card">
+      <h2>Bills, EMIs &amp; Mom <span class="num" id="bt"></span></h2>
+      <button type="button" class="ghost mini" id="momAdd" hidden>+ Add monthly amount for Mom</button>
+      <ul class="list" id="bills"></ul>
+      <form class="add" id="bf">
+        <input id="bn" placeholder="Name (Rent, Car EMI)" required>
+        <input id="ba" type="number" inputmode="numeric" min="0" placeholder="₹ / month" required>
+        <input id="bd" type="number" inputmode="numeric" min="1" max="31" placeholder="Due day" required>
+        <select id="bk" aria-label="Type"><option value="bill">Bill</option><option value="emi">EMI / loan</option><option value="fam">For Mom / family</option></select>
+        <button>Add bill</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Savings goals <span class="num" id="gt"></span></h2>
+      <ul class="list" id="goals"></ul>
+      <form class="add" id="gf">
+        <input id="gn" placeholder="Goal (Emergency fund)" required>
+        <input id="gx" type="number" inputmode="numeric" min="1" placeholder="Target ₹" required>
+        <input id="gm" type="number" inputmode="numeric" min="0" placeholder="₹ / month" required>
+        <button>Add goal</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Spending this cycle <span class="num" id="st"></span></h2>
+      <ul class="list" id="spends"></ul>
+    </div>
+  </div>
+  </section>
+
+<style>
+.rep h2.big2{font-size:clamp(26px,4vw,36px)}
+.rhead{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.rhead select{width:auto;min-width:220px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px}.tile small{display:block;color:var(--mut);font-size:13px;font-weight:600}.tile b{font-size:22px}
+.tile.key{background:var(--y);color:#0B0D10;border-color:var(--y)}.tile.key small{color:#0B0D10;opacity:.7}
+.rgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}
+.cat{display:grid;gap:10px}.crow{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.crow .tr{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.crow .tr div{height:100%;background:var(--free);border-radius:7px}
+.days{display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:1px solid var(--line);padding-top:8px}
+.days div{flex:1;background:var(--free);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.days div.over{background:var(--bad)}.days div.fut{background:var(--line)}
+.dlab{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:4px}
+.lim{border-top:2px dashed var(--y);position:relative;margin-top:-1px}
+table.hist{width:100%;border-collapse:collapse;margin-top:8px}table.hist th,table.hist td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}table.hist th:first-child,table.hist td:first-child{text-align:left}table.hist th{font-size:13px;color:var(--mut);font-weight:600}
+.rbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+@media(max-width:760px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band rep" id="reports" style="padding-top:0">
+  <div class="rhead">
+    <div><h2 class="big2" id="rTitle">Monthly report</h2><p class="mut" style="margin:4px 0 0" id="rSub"></p></div>
+    <label class="note" style="display:grid;gap:4px">Pay cycle<select id="rSel"></select></label>
+  </div>
+  <div class="tiles" id="rTiles"></div>
+  <div class="rgrid">
+    <div class="card"><h2>Spending by category</h2><div class="cat" id="rCat"></div></div>
+    <div class="card"><h2>Day by day</h2><p class="note" style="margin:0">Dark bars are each day's spending; red means over that day's limit (<span class="num" id="rLim"></span>).</p><div class="days" id="rDays" role="img" aria-label="Daily spending"></div><div class="dlab"><span id="rD1"></span><span id="rD2"></span></div></div>
+  </div>
+  <div class="card" style="margin-top:20px"><h2>Month by month</h2><div class="scroll"><table class="hist" id="rHist"></table></div>
+    <p class="note" style="margin:4px 0 0">Salary comes from the receipts you log each month ("est." means none was logged, so your usual salary is used). Bills, Mom amount and savings use your current figures.</p></div>
+  <div class="rbtns"><button type="button" id="rCopy">Copy report (for WhatsApp)</button><button type="button" class="ghost" id="rDown" hidden>Download report (.csv)</button></div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <style>
+  .trash .it .t small{display:block}
+  .ov{position:fixed;inset:0;background:rgba(11,13,16,.45);display:grid;place-items:center;padding:16px;z-index:50}
+  .dlg{background:var(--card);color:var(--ink);border-radius:24px;padding:24px;width:min(400px,100%);display:grid;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .dlg h3{margin:0;font-size:20px}.dlg .what{background:var(--card2);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;font-weight:600}
+  .dlg .btns{display:flex;gap:8px;justify-content:flex-end}.btn-bad{background:var(--bad)!important;color:#fff!important}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 10px 10px 18px;display:flex;align-items:center;gap:14px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
+  .toast button{min-height:38px}
+  </style>
+  <div class="card trash" id="trashCard" style="margin-top:24px">
+    <h2 style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">Recently deleted <span class="num note" id="trN"></span></h2>
+    <p class="note" style="margin:0">Deleted items stay here so you can bring them back. Items older than 60 days are cleared automatically.</p>
+    <ul class="list" id="trash"></ul>
+    <button type="button" class="ghost mini" id="trEmpty" style="justify-self:start">Empty recently deleted</button>
+  </div>
+  <div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dT"><h3 id="dT">Delete this?</h3><div class="what" id="dW"></div><p class="note" id="dN" style="margin:0"></p><div class="btns"><button type="button" class="ghost" id="dNo">Cancel</button><button type="button" class="btn-bad" id="dYes">Delete</button></div></div></div>
+  <div class="toast" id="toast" hidden role="status"><span id="tT"></span><button type="button" id="tU">Undo</button></div>
+  <style>
+  .bk{margin-top:24px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;display:grid;gap:12px}
+  .bk .btns{display:flex;flex-wrap:wrap;gap:8px}
+  .bk textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .bk .msg{font-weight:700;min-height:1.5em}
+  .gd{display:grid;gap:10px;padding:16px;border:2px solid var(--y);border-radius:18px;background:var(--card2)}
+  </style>
+  <div class="bk" id="backup">
+    <h2>Backup &amp; restore</h2>
+    <p class="note" style="margin:0">Your data is saved in this browser on this device. To keep it safe, or to move it to your other device, tap Save (or Download backup file) and keep the file, for example in WhatsApp or Google Drive. On the other device, choose that file below and tap Restore. Keep a copy in Google Drive, or tap <b>Copy backup</b> and paste the code somewhere safe, like WhatsApp "Message yourself". To bring a copied code back, paste it below and tap <b>Restore</b>.</p>
+    <div class="gd" id="gd">
+      <h3 style="margin:0;font-size:17px;display:flex;justify-content:space-between;gap:8px;align-items:center">Google Drive <span class="sstat" id="gdBadge">Checking…</span></h3>
+      <p class="note" style="margin:0" id="gdStat">Checking whether Google Drive is available here…</p>
+      <div class="btns" id="gdConnWrap" hidden><button type="button" id="gdConn">Connect Google Drive</button></div>
+      <div class="btns" id="gdBtns">
+        <button type="button" id="gdSave">Back up to Google Drive</button>
+        <button type="button" class="ghost" id="gdList">Restore from Google Drive</button>
+      </div>
+      <ul class="list" id="gdFiles"></ul>
+    </div>
+    <div class="btns">
+      <button type="button" class="ghost" id="bkCopy">Copy backup</button>
+      <button type="button" class="ghost" id="bkShow">Show backup code</button>
+      <button type="button" class="ghost" id="bkDown" hidden>Download backup file</button>
+    </div>
+    <textarea id="bkText" placeholder="Paste a backup code here (from this planner or your old Leakproof app), or choose a backup file below" aria-label="Backup code"></textarea>
+    <div class="btns">
+      <button type="button" id="bkRestore">Restore</button>
+      <label class="ghost" style="display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)">or open a backup file <input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" style="width:auto;min-height:0;border:0;padding:0"></label>
+    </div>
+    <div class="msg" id="bkMsg" role="status"></div>
+  </div>
+  <p class="note" style="margin-top:20px">No sign-up, no server. <button class="ghost mini" id="reset" type="button">Clear all data</button></p>
+</section>
+
+<script>
+{
+const SA=true;
+const KEY='salaryPlanner.v1';
+const pad=n=>String(n).padStart(2,'0');
+const dk=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const today=()=>{const t=new Date();t.setHours(0,0,0,0);return t};
+const sampleDay=k=>{const d=today();d.setDate(d.getDate()-k);return dk(d)};
+const CATS=['Food & eating out','Groceries','Travel & petrol','Shopping','Recharge & small bills','Health','Family','Fun','Other'];
+const SAMPLE={sample:true,salary:45000,payday:1,
+ bills:[{id:uid(),n:'Rent',a:9000,d:5,k:'bill'},{id:uid(),n:'Electricity & internet',a:1800,d:12,k:'bill'},{id:uid(),n:'Bike EMI',a:3200,d:10,k:'emi'},{id:uid(),n:'Phone EMI',a:1500,d:15,k:'emi'},{id:uid(),n:'For Mom',a:5000,d:1,k:'fam'}],
+ goals:[{id:uid(),n:'Emergency fund',x:100000,m:5000,s:22000},{id:uid(),n:'Trip',x:30000,m:2500,s:7500}],
+ spends:[{id:uid(),a:240,n:'Vegetables',c:'Groceries',d:sampleDay(0)},{id:uid(),a:180,n:'Lunch',c:'Food & eating out',d:sampleDay(1)},{id:uid(),a:650,n:'Petrol',c:'Travel & petrol',d:sampleDay(2)},{id:uid(),a:399,n:'Mobile recharge',c:'Recharge & small bills',d:sampleDay(3)},{id:uid(),a:1200,n:'Shirt',c:'Shopping',d:sampleDay(5)},{id:uid(),a:320,n:'Tea & snacks',c:'Food & eating out',d:sampleDay(6)}]};
+let S;
+let storeOK=false,hadSaved=false;
+try{S=JSON.parse(localStorage.getItem(KEY));hadSaved=!!S;localStorage.setItem(KEY+'.t','1');storeOK=localStorage.getItem(KEY+'.t')==='1'}catch(e){}
+if(!S||typeof S!=='object')S=structuredClone(SAMPLE);
+if(!Array.isArray(S.receipts))S.receipts=[];
+if(!Array.isArray(S.trash))S.trash=[];
+function linkMom(){const m=S.bills.find(b=>b.k==='fam');if(!m)return;S.spends.forEach(s=>{if(!s.b&&/\b(mom|amma|umma|mother|ummachi)\b/i.test(s.n||'')){s.b=m.id;s.c='For Mom'}})}
+linkMom();
+function sortSp(list){const byB={},ownList=[];let own=0;
+  list.forEach(s=>{const b=s.b&&S.bills.find(x=>x.id===s.b);if(b)byB[b.id]=(byB[b.id]||0)+ +s.a;else{ownList.push(s);own+= +s.a}});
+  let excess=0;for(const id in byB){const b=S.bills.find(x=>x.id===id);excess+=Math.max(0,byB[id]-(+b.a||0))}
+  return {own,ownList,byB,excess,spent:own+excess}}
+S.trash=S.trash.filter(t=>Date.now()-t.at<60*864e5);
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{saveLocal();if(typeof schedPush==='function')schedPush()};
+const $=id=>document.getElementById(id);
+
+function cycle(k){
+  k=k||0;const t=today(),p=Math.min(Math.max(+S.payday||1,1),31);
+  const pd=(y,m)=>new Date(y,m,Math.min(p,new Date(y,m+1,0).getDate()));
+  let st=pd(t.getFullYear(),t.getMonth());
+  if(st>t)st=pd(t.getFullYear(),t.getMonth()-1);
+  if(k)st=pd(st.getFullYear(),st.getMonth()-k);
+  const en=pd(st.getFullYear(),st.getMonth()+1);
+  return {t,st,en,left:Math.max(1,Math.round((en-t)/864e5)),sk:dk(st),ek:dk(en),tk:dk(t)};
+}
+function dueIn(b,c){
+  let d=new Date(c.st.getFullYear(),c.st.getMonth(),Math.min(b.d,new Date(c.st.getFullYear(),c.st.getMonth()+1,0).getDate()));
+  if(d<c.st)d=new Date(c.st.getFullYear(),c.st.getMonth()+1,Math.min(b.d,new Date(c.st.getFullYear(),c.st.getMonth()+2,0).getDate()));
+  return Math.round((d-c.t)/864e5);
+}
+function salFor(c){const rs=S.receipts.filter(r=>r.d>=c.sk&&r.d<c.ek),sum=k=>rs.filter(r=>r.k===k).reduce((a,r)=>a+ +r.a,0);
+  const got=rs.some(r=>r.k==='salary');const base=got?sum('salary'):(+S.salary||0);
+  return {amt:base+sum('bonus')-sum('cut'),got,rs,base}}
+function render(){
+  const c=cycle(),SF=salFor(c),sal=SF.amt;
+  const fmt=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+  $('cyc').textContent=`Pay cycle ${fmt(c.st)} – ${fmt(new Date(c.en-864e5))} · next payday ${fmt(c.en)}`;
+  const billT=S.bills.filter(b=>b.k==='bill').reduce((a,b)=>a+ +b.a,0);
+  const emiT=S.bills.filter(b=>b.k==='emi').reduce((a,b)=>a+ +b.a,0);
+  const famT=S.bills.filter(b=>b.k==='fam').reduce((a,b)=>a+ +b.a,0);
+  const savT=S.goals.reduce((a,g)=>a+ +g.m,0);
+  const free=sal-billT-emiT-famT-savT;
+  const cyc=S.spends.filter(s=>s.d>=c.sk&&s.d<c.ek);
+  const X=sortSp(cyc),spent=X.spent;
+  const spentToday=X.ownList.filter(s=>s.d===c.tk).reduce((a,s)=>a+ +s.a,0);
+  const before=spent-spentToday;
+  const daily=Math.max(0,(free-before)/c.left);
+  const tl=daily-spentToday;
+  $('today').textContent=(tl<0?'−':'')+inr(Math.abs(tl));
+  $('tmsg').textContent=free<0?'Your fixed costs are more than your salary.':tl<0?`Over by ${inr(-tl)} today — tomorrow's limit drops a little.`:spentToday?`Spent ${inr(spentToday)} so far today.`:'Nothing spent yet today.';
+  $('dl').textContent=inr(daily);
+  const used=daily>0?Math.min(100,Math.round(spentToday/daily*100)):(spentToday>0?100:0);$('rp').textContent=used+'%';
+  $('ring').style.background=`conic-gradient(${used>=100?'var(--bad)':'var(--acc)'} ${used}%, var(--card2) 0)`;
+  const hr=new Date().getHours();$('greet').textContent=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';$('fl').textContent=inr(free-spent);$('dd').textContent=c.left;
+  const parts=[['Bills',billT,'var(--bill)'],['EMIs',emiT,'var(--emi)'],['For Mom',famT,'var(--fam)'],['Savings',savT,'var(--sav)'],['Spent',Math.min(spent,Math.max(free,0)),'var(--sp)'],['Free to spend',Math.max(free-spent,0),'var(--free)']];
+  const tot=Math.max(sal,1);
+  $('bar').innerHTML=parts.map(p=>`<div style="width:${Math.max(0,p[1]/tot*100)}%;background:${p[2]}" title="${p[0]}"></div>`).join('');
+  $('leg').innerHTML=parts.map(p=>`<li><span><i style="background:${p[2]}"></i>${p[0]}</span><span class="num">${inr(p[1])} <span class="mut">· ${sal?Math.round(p[1]/sal*100):0}%</span></span></li>`).join('')+(free<0?`<li class="warn"><span>Short by</span><span class="num">${inr(-free)}</span></li>`:'');
+  $('sample').hidden=!S.sample;
+  $('bt').textContent=inr(billT+emiT+famT);$('momAdd').hidden=famT>0;$('gt').textContent=inr(savT)+'/mo';$('st').textContent=inr(spent);
+  const bs=[...S.bills].sort((a,b)=>dueIn(a,c)-dueIn(b,c));
+  $('bills').innerHTML=bs.length?bs.map(b=>{const sent=X.byB[b.id]||0,full=b.p===c.sk||sent>=b.a,n=dueIn(b,c),vb=b.k==='fam'?'sent':'paid',left=Math.max(0,b.a-sent);
+    const st=full?(sent>b.a?`${vb} ${inr(sent)} (${inr(sent-b.a)} extra)`:vb+(sent?' '+inr(sent):'')):sent?`${vb} ${inr(sent)} · <b style="display:inline;color:var(--bill)">${inr(left)} left</b>`:(n<0?'overdue':n===0?'due today':'due in '+n+' day'+(n>1?'s':''));
+    return `<li class="it${full?' done':''}"><input type="checkbox" class="chk" data-pay="${b.id}" ${full?'checked':''} aria-label="Fully ${vb}"><span class="t"><b>${esc(b.n)}</b><small>${b.k==='emi'?'EMI':b.k==='fam'?'For Mom':'Bill'} · ${st}</small>${sent&&!full?`<div class="prog"><div style="width:${Math.min(100,sent/b.a*100)}%;background:var(--bill)"></div></div>`:''}</span><span class="num">${inr(b.a)}</span>${full?'':`<button class="ghost mini" data-paybill="${b.id}">+ ${b.k==='fam'?'Send':'Pay'}</button>`}<button class="x" data-del="bills:${b.id}" aria-label="Delete">×</button></li>`}).join(''):'<li class="empty">No bills yet. Add rent, EMIs, subscriptions.</li>';
+  $('goals').innerHTML=S.goals.length?S.goals.map(g=>{const pc=Math.min(100,g.s/g.x*100);
+    return `<li class="it"><span class="t"><b>${esc(g.n)}</b><small class="num">${inr(g.s)} of ${inr(g.x)} · ${Math.round(pc)}%${g.m>0&&g.s<g.x?' · '+Math.ceil((g.x-g.s)/g.m)+' months to go':''}</small><div class="prog"><div style="width:${pc}%"></div></div></span><button class="ghost mini" data-dep="${g.id}">+${inr(g.m)}</button><button class="x" data-del="goals:${g.id}" aria-label="Delete">×</button></li>`}).join(''):'<li class="empty">No goals yet. Even ₹500 a month adds up.</li>';
+  const ss=[...cyc].sort((a,b)=>b.d.localeCompare(a.d));
+  $('spends').innerHTML=ss.length?ss.map(s=>`<li class="it"><span class="t"><b>${esc(s.n||s.c||'Spent')}</b><small>${s.d===c.tk?'Today':new Date(s.d+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}${s.c?' · '+esc(s.c):''}</small></span><span class="num">${inr(s.a)}</span><button class="x" data-del="spends:${s.id}" aria-label="Delete">×</button></li>`).join(''):'<li class="empty">Log what you spend with the box at the top.</li>';
+  renderReport();renderSalary(c,SF);renderBk();renderTrash();if(typeof renderQc==='function')renderQc();
+  if(document.activeElement!==$('sal'))$('sal').value=S.salary;
+  if(document.activeElement!==$('pday'))$('pday').value=S.payday;
+}
+const touch=()=>{S.sample=false;S.chg=Date.now();save();render()};
+$('sal').addEventListener('input',e=>{S.salary=Math.max(0,+e.target.value||0);touch()});
+$('pday').addEventListener('input',e=>{const v=+e.target.value;if(v>=1&&v<=31){S.payday=v;touch()}});
+$('qf').addEventListener('submit',e=>{e.preventDefault();const a=+$('qa').value;if(!(a>0))return;const v=$('qc').value,bl=v.indexOf('bill:')===0?S.bills.find(b=>b.id===v.slice(5)):null;
+  S.spends.push(bl?{id:uid(),a,n:$('qn').value.trim()||bl.n,c:bl.k==='fam'?'For Mom':bl.k==='emi'?'EMI payment':'Bill payment',b:bl.id,d:qDate()}:{id:uid(),a,n:$('qn').value.trim(),c:v,d:qDate()});const wd=qDate();$('qa').value='';$('qn').value='';touch();
+  if(wd!==dk(today()))toast('Added for '+new Date(wd+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}))});
+function qDate(){const v=$('qd').value,t=dk(today());return /^\d{4}-\d{2}-\d{2}$/.test(v)&&v<=t?v:t}
+function qDateMark(){$('qd').max=dk(today());if(!$('qd').value)$('qd').value=dk(today());$('qd').classList.toggle('past',$('qd').value!==dk(today()))}
+$('qd').addEventListener('change',qDateMark);qDateMark();
+$('bf').addEventListener('submit',e=>{e.preventDefault();S.bills.push({id:uid(),n:$('bn').value.trim(),a:+$('ba').value||0,d:Math.min(31,Math.max(1,+$('bd').value||1)),k:$('bk').value});e.target.reset();touch()});
+$('gf').addEventListener('submit',e=>{e.preventDefault();S.goals.push({id:uid(),n:$('gn').value.trim(),x:+$('gx').value||1,m:+$('gm').value||0,s:0});e.target.reset();touch()});
+document.addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]'),g=e.target.closest('[data-dep]');
+  if(d){const [k,id]=d.dataset.del.split(':');askDelete(k,id)}
+  if(g){const x=S.goals.find(x=>x.id===g.dataset.dep);if(x){x.s=Math.min(x.x,x.s+ +x.m);touch()}}
+});
+document.addEventListener('change',e=>{const p=e.target.dataset&&e.target.dataset.pay;if(p){const b=S.bills.find(x=>x.id===p);if(b){b.p=e.target.checked?cycle().sk:null;touch()}}});
+let armed=false;
+$('reset').addEventListener('click',e=>{if(!armed){armed=true;e.target.textContent='Tap again to clear everything';setTimeout(()=>{armed=false;e.target.textContent='Clear all data'},3000);return}
+  S={sample:false,salary:0,payday:1,bills:[],goals:[],spends:[],receipts:[],trash:[]};armed=false;e.target.textContent='Clear all data';save();render()});
+const msg=(t,bad)=>{$('bkMsg').textContent=t;$('bkMsg').style.color=bad?'var(--bad)':'var(--sav)'};
+const code=()=>JSON.stringify({app:'salary-planner',v:1,saved:new Date().toLocaleString('en-IN'),data:S});
+$('bkShow').addEventListener('click',()=>{$('bkText').value=code();$('bkText').select();msg('Backup code shown above. Copy all of it and keep it safe.')});
+$('bkCopy').addEventListener('click',async()=>{const c=code();
+  try{await navigator.clipboard.writeText(c);markBk('a copied code');msg('Copied. Now paste it in WhatsApp "Message yourself" or Notes.')}
+  catch(e){$('bkText').value=c;$('bkText').select();msg('Could not copy automatically. The code is selected above, so copy it yourself.',true)}});
+function fromLeakproof(o){
+  const st=o.set||{},pay=Math.min(Math.max(+st.payday||1,1),31);
+  const cyOf=ds=>{const d=new Date(ds+'T00:00'),pd=(y,m)=>new Date(y,m,Math.min(pay,new Date(y,m+1,0).getDate()));let s=pd(d.getFullYear(),d.getMonth());if(s>d)s=pd(d.getFullYear(),d.getMonth()-1);return dk(s)};
+  const CM={food:'Food & eating out',groceries:'Groceries',grocery:'Groceries',transport:'Travel & petrol',travel:'Travel & petrol',fuel:'Travel & petrol',shopping:'Shopping',recharge:'Recharge & small bills',bills:'Recharge & small bills',health:'Health',medical:'Health',family:'Family',fun:'Fun',entertainment:'Fun'};
+  const tx=Array.isArray(o.tx)?o.tx:[];
+  const spends=tx.filter(t=>t.type==='expense'&&+t.amount>0).map(t=>({id:uid(),a:Math.round(+t.amount*100)/100,n:String(t.note||t.cat||''),c:CM[String(t.cat||'').toLowerCase()]||'Other',d:String(t.date)}));
+  const receipts=tx.filter(t=>t.type==='income'&&+t.amount>0).map(t=>({id:uid(),cy:cyOf(String(t.date)),k:/salary/i.test(t.cat||t.note||'')?'salary':'bonus',a:+t.amount,d:String(t.date),n:/salary/i.test(t.note||'')?'':String(t.note||'')}));
+  const bills=(Array.isArray(o.bills)?o.bills:[]).map(b=>({id:uid(),n:String(b.name||'Bill'),a:+b.amount||0,d:Math.min(31,Math.max(1,+b.day||1)),k:/mom|amma|umma|mother|family/i.test(b.name||'')?'fam':/emi|loan/i.test((b.kind||'')+' '+(b.name||''))?'emi':'bill'}));
+  const savePct=(st.split||[]).filter(s=>s.kind==='save').reduce((a,s)=>a+ +s.pct,0);
+  const gs=Array.isArray(o.goals)?o.goals:[],per=gs.length?Math.round((+st.salary||0)*savePct/100/gs.length):0;
+  const goals=gs.map(g=>({id:uid(),n:String(g.name||'Goal'),x:+g.target||1,m:per,s:+g.saved||0}));
+  return {salary:+st.salary||0,payday:pay,bills,goals,spends,receipts};
+}
+function restore(txt){
+  try{const i0=txt.indexOf('{'),i1=txt.lastIndexOf('}');let o=JSON.parse(txt.slice(i0,i1+1));if(o&&o.set&&Array.isArray(o.tx))o={data:fromLeakproof(o),saved:'your old app'};const d=o&&o.data?o.data:o;
+    if(!d||!Array.isArray(d.bills)||!Array.isArray(d.goals)||!Array.isArray(d.spends))throw 0;
+    S={sample:false,salary:+d.salary||0,payday:+d.payday||1,bills:d.bills,goals:d.goals,spends:d.spends,receipts:Array.isArray(d.receipts)?d.receipts:[],trash:Array.isArray(d.trash)?d.trash:[],lastBk:Date.now(),chg:Date.now()-1};
+    linkMom();save();render();$('bkText').value='';msg('Restored'+(o.saved?' from the backup of '+o.saved:'')+'.');
+  }catch(e){msg('That does not look like a valid backup code. Copy the whole code and try again.',true)}
+}
+let rArm=false;
+$('bkRestore').addEventListener('click',e=>{const t=$('bkText').value;if(!t.trim()){msg('Paste a backup code first.',true);return}
+  dialog('Restore this backup?','Backup code',Math.round(t.length/1024*10)/10+' KB','This replaces the data on this device with the backup. Copy a backup first if you want to keep what is here now.','Restore',()=>restore(t))});
+$('bkFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('bkText').value=r.result;msg('File loaded. Tap Restore to use it.')};r.readAsText(f);e.target.value=''});
+function renderQc(){const v=$('qc').value,c=cycle(),X=sortSp(S.spends.filter(s=>s.d>=c.sk&&s.d<c.ek));
+  $('qc').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('')+(S.bills.length?`<optgroup label="Pay from a planned amount">${S.bills.map(b=>`<option value="bill:${b.id}">${b.k==='fam'?'Sent: ':'Paid: '}${esc(b.n)} (${inr(Math.max(0,b.a-(X.byB[b.id]||0)))} left)</option>`).join('')}</optgroup>`:'');
+  if([...$('qc').options].some(o=>o.value===v))$('qc').value=v}
+renderQc();
+document.addEventListener('click',e=>{const p=e.target.closest('[data-paybill]');if(!p)return;$('qc').value='bill:'+p.dataset.paybill;$('qf').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('qa').focus(),300)});
+$('momAdd').addEventListener('click',()=>{$('bn').value='For Mom';$('bk').value='fam';$('bd').value=S.payday||1;$('ba').focus()});
+/* ---------- Delete with confirm + recently deleted ---------- */
+const KL={spends:'Spending',bills:'Bill / EMI / Mom',goals:'Savings goal',receipts:'Salary receipt'};
+const iname=(k,x)=>k==='spends'?(x.n||x.c||'Spent'):k==='receipts'?((KN[x.k]||'Salary')+(x.n?' · '+x.n:'')):x.n;
+const iamt=(k,x)=>k==='goals'?inr(x.x)+' goal':inr(x.a);
+const idate=(k,x)=>(k==='spends'||k==='receipts')&&x.d?' · '+new Date(x.d+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'';
+let dlgAct=null,dlgBack=null;
+function dialog(title,whatName,whatAmt,note,yes,act){$('dT').textContent=title;$('dW').innerHTML=`<span>${esc(whatName)}</span><span class="num">${esc(whatAmt)}</span>`;$('dN').textContent=note;$('dYes').textContent=yes;dlgAct=act;dlgBack=document.activeElement;$('ov').hidden=false;$('dNo').focus()}
+function closeDlg(){$('ov').hidden=true;dlgAct=null;if(dlgBack&&dlgBack.focus)try{dlgBack.focus()}catch(e){}}
+$('dNo').addEventListener('click',closeDlg);
+$('dYes').addEventListener('click',()=>{const a=dlgAct;closeDlg();if(a)a()});
+$('ov').addEventListener('click',e=>{if(e.target===$('ov'))closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)closeDlg()});
+let tTimer=null,tUndo=null;
+function toast(t,undo){$('tT').textContent=t;tUndo=undo;$('tU').hidden=!undo;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').hidden=true},6000)}
+$('tU').addEventListener('click',()=>{if(tUndo)tUndo();$('toast').hidden=true});
+function askDelete(k,id){const x=(S[k]||[]).find(v=>v.id===id);if(!x)return;
+  dialog('Delete this?',iname(k,x)+idate(k,x),iamt(k,x),`${KL[k]} will move to "Recently deleted" at the bottom, where you can restore it.`,'Delete',()=>{
+    S[k]=S[k].filter(v=>v.id!==id);const tid=uid();S.trash.unshift({tid,k,item:x,at:Date.now()});S.trash=S.trash.slice(0,200);touch();
+    toast(`Deleted "${iname(k,x)}"`,()=>restoreItem(tid))})}
+function restoreItem(tid){const t=S.trash.find(v=>v.tid===tid);if(!t)return;S.trash=S.trash.filter(v=>v.tid!==tid);
+  if(!S[t.k].some(v=>v.id===t.item.id))S[t.k].push(t.item);touch();toast(`Restored "${iname(t.k,t.item)}"`)}
+function renderTrash(){const tr=S.trash||[];$('trN').textContent=tr.length?tr.length+' item'+(tr.length>1?'s':''):'';$('trEmpty').hidden=!tr.length;
+  $('trash').innerHTML=tr.length?tr.map(t=>`<li class="it"><span class="t"><b>${esc(iname(t.k,t.item))}</b><small>${KL[t.k]}${esc(idate(t.k,t.item))} · deleted ${ago(t.at)}</small></span><span class="num">${esc(iamt(t.k,t.item))}</span><button class="ghost mini" data-rs="${t.tid}">Restore</button><button class="x" data-perm="${t.tid}" aria-label="Delete forever">×</button></li>`).join(''):'<li class="empty">Nothing deleted. Anything you delete will show up here.</li>'}
+$('trash').addEventListener('click',e=>{const r=e.target.closest('[data-rs]'),p=e.target.closest('[data-perm]');
+  if(r)restoreItem(r.dataset.rs);
+  if(p){const t=S.trash.find(v=>v.tid===p.dataset.perm);if(!t)return;dialog('Delete forever?',iname(t.k,t.item),iamt(t.k,t.item),'This cannot be undone.','Delete forever',()=>{S.trash=S.trash.filter(v=>v.tid!==t.tid);touch()})}});
+$('trEmpty').addEventListener('click',()=>dialog('Empty recently deleted?',S.trash.length+' items','','Everything here will be removed for good. This cannot be undone.','Empty',()=>{S.trash=[];touch()}));
+/* ---------- Salary receipts ---------- */
+const KN={salary:'Salary',bonus:'Bonus / extra',cut:'Deduction'};
+function renderSalary(c,SF){
+  $('sStat').textContent=SF.got?'Received':'Not received';$('sStat').className='sstat'+(SF.got?' ok':'');
+  const diff=SF.amt-(+S.salary||0);
+  $('sNote').textContent=SF.got?`This month's pay is ${inr(SF.amt)}${diff?` (${diff>0?'+':'−'}${inr(Math.abs(diff))} vs usual ${inr(S.salary)})`:', same as usual'}. Your plan uses this amount.`:`Your plan uses your usual salary of ${inr(S.salary)} until you log what you actually got.`;
+  $('sGot').textContent=`Got ${inr(S.salary||0)}`;$('sQuick').hidden=SF.got;
+  $('sList').innerHTML=SF.rs.map(r=>`<li class="it"><span class="t"><b>${KN[r.k]||'Salary'}${r.n?' · '+esc(r.n):''}</b><small>${new Date(r.d+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</small></span><span class="num" style="color:${r.k==='cut'?'var(--bad)':'inherit'}">${r.k==='cut'?'−':'+'}${inr(r.a)}</span><button class="x" data-del="receipts:${r.id}" aria-label="Delete">×</button></li>`).join('');
+}
+$('sdt').value=dk(today());
+$('sGot').addEventListener('click',()=>{S.receipts.push({id:uid(),cy:cycle().sk,k:'salary',a:+S.salary||0,d:dk(today()),n:''});touch()});
+$('sDiff').addEventListener('click',()=>{$('sf').hidden=false;$('sk').value='salary';$('sa').focus()});
+$('sf').addEventListener('submit',e=>{e.preventDefault();const a=+$('sa').value;if(!(a>=0))return;
+  S.receipts.push({id:uid(),cy:cycle().sk,k:$('sk').value,a,d:$('sdt').value||dk(today()),n:$('sn').value.trim()});
+  $('sa').value='';$('sn').value='';$('sf').hidden=true;touch()});
+const addMore=document.createElement('button');addMore.type='button';addMore.className='ghost mini';addMore.textContent='+ Add bonus, deduction or correction';
+addMore.addEventListener('click',()=>{$('sf').hidden=false;$('sk').value='bonus';$('sa').focus()});$('sList').after(addMore);
+/* ---------- Backup status ---------- */
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hours ago':Math.round(m/1440)+' days ago'};
+function renderBk(){if(syncOn){const pend=pushing||pushT;$('hDot').className='dot'+(pend?' on':'');$('bCard').style.borderColor='var(--line)';
+    $('bStat').textContent=syncErr?'Sync problem: '+syncErr+' Your data is still saved on this device.':pend?'Syncing to your Claude account…':`Synced to your Claude account ${S.syncAt?ago(S.syncAt):'just now'}. Open the planner signed in on any device to see the same data.`;return}
+  const dirty=!S.lastBk||(S.chg||0)>S.lastBk;$('hDot').className='dot'+(dirty?' on':'');
+  $('bStat').textContent=!S.lastBk?'Not backed up yet. Tap Save to download a backup file.':dirty?`Last saved ${ago(S.lastBk)}${S.bkWhere?' to '+S.bkWhere:''}. You've made changes since.`:`Saved ${ago(S.lastBk)}${S.bkWhere?' to '+S.bkWhere:''}. All safe.`;
+  $('bCard').style.borderColor=dirty?'var(--bill)':'var(--line)'}
+function markBk(where){S.lastBk=Date.now();S.bkWhere=where;saveLocal();renderBk()}
+async function quickSave(){if(SA){$('bkDown').click();return}if(syncOn){clearTimeout(pushT);pushT=null;await push();return}if(mcp){await driveBackup();return}
+  document.getElementById('backup').scrollIntoView({behavior:'smooth',block:'start'});msg($('gdStat').textContent,true)}
+$('hSave').addEventListener('click',quickSave);$('bSave').addEventListener('click',quickSave);
+/* ---------- Sync with Claude account (db) ---------- */
+let syncOn=false,syncErr='',pushing=false,pushT=null,applying=false,DB=null,stRef=null,base='',lastMonths={};
+const DEV=uid()+uid();
+const stateOf=()=>{const o={};for(const k in S)if(k!=='spends')o[k]=S[k];return o};
+const monthsOf=()=>{const m={};S.spends.forEach(s=>{const k=String(s.d).slice(0,7);(m[k]=m[k]||[]).push(s)});return m};
+function schedPush(){if(!syncOn||applying)return;clearTimeout(pushT);pushT=setTimeout(()=>{pushT=null;push()},1200);renderBk()}
+async function push(){if(!syncOn||S.sample)return;if(pushing){schedPush();return}pushing=true;syncErr='';renderBk();
+  try{const m=monthsOf(),keys=new Set([...Object.keys(m),...Object.keys(lastMonths)]);
+    for(const k of keys){const j=JSON.stringify(m[k]||[]);if(lastMonths[k]!==j){await DB.doc(base+'/lists/spends/'+k).set({items:m[k]||[]});lastMonths[k]=j}}
+    await stRef.set({u:S.chg||Date.now(),dev:DEV,s:stateOf()});S.syncAt=Date.now();saveLocal()}
+  catch(e){syncErr=(e&&e.message)||'could not save.'}
+  pushing=false;renderBk()}
+async function pull(first){
+  const [ss,cs]=await Promise.all([stRef.get(),DB.collection(base+'/lists/spends').get()]);
+  if(ss.metadata&&ss.metadata.fromCache&&!ss.exists)return 'unknown';
+  if(!ss.exists)return 'none';
+  const d=ss.data();
+  if((+d.u||0)>(S.chg||0)||(S.sample&&first)){
+    const spends=[];lastMonths={};(cs.docs||[]).forEach(doc=>{const it=(doc.data()||{}).items||[];lastMonths[doc.id]=JSON.stringify(it);it.forEach(x=>spends.push(Object.assign({},x)))});
+    applying=true;S=Object.assign({receipts:[],trash:[],bills:[],goals:[]},JSON.parse(JSON.stringify(d.s||{})),{spends,chg:+d.u||Date.now(),sample:false,syncAt:Date.now()});
+    saveLocal();render();applying=false;if(first)toast('Loaded your data from your Claude account');return 'pulled'}
+  (cs.docs||[]).forEach(doc=>{lastMonths[doc.id]=JSON.stringify((doc.data()||{}).items||[])});
+  return 'older'}
+let syncTried=false;
+setTimeout(()=>{if(SA||syncOn)return;$('bStat').textContent=`Account sync is not available in this browser.${storeOK?'':' This browser also does not keep the planner data after you close it.'} Try opening the planner in the Claude app, or use Copy backup. (Check: sync ${DB?'yes':'no'}, account ${syncTried?'checked':'no answer'}, Google Drive ${mcp?'yes':'no'}, device storage ${storeOK?'yes':'no'}, saved data found ${hadSaved?'yes':'no'})`;$('bCard').style.borderColor='var(--bad)'},20000);
+(async()=>{let u=null;try{if(window.claude&&claude.use){DB=await claude.use('db');u=await claude.use('user')}}catch(e){}
+  syncTried=true;if(!DB||!u)return;
+  try{const id=await u.id();if(!id)return;base='data/users/'+id;stRef=DB.doc(base+'/state');
+    const r=await pull(true);syncOn=true;
+    if(r==='none'||r==='older'){if(!S.sample)push()}
+    renderBk();
+    stRef.onSnapshot(snap=>{if(!snap||(snap.metadata&&snap.metadata.fromCache)||!snap.exists)return;const d=snap.data();if(d&&d.dev!==DEV&&(+d.u||0)>(S.chg||0))pull(false).catch(()=>{})});
+  }catch(e){syncErr=(e&&e.message)||'could not connect.';syncOn=true;renderBk()}
+})();
+setInterval(renderBk,60000);
+/* ---------- Reports ---------- */
+let rK=0;
+function fixedTotals(k){const s=x=>S.bills.filter(b=>b.k===x).reduce((a,b)=>a+ +b.a,0);
+  return {sal:salFor(cycle(k||0)).amt,bill:s('bill'),emi:s('emi'),fam:s('fam'),sav:S.goals.reduce((a,g)=>a+ +g.m,0)}}
+function cycleData(k){const c=cycle(k),f=fixedTotals(k);
+  const X=sortSp(S.spends.filter(s=>s.d>=c.sk&&s.d<c.ek)),sp=X.ownList,spent=X.spent;
+  const days=Math.round((c.en-c.st)/864e5);const free=f.sal-f.bill-f.emi-f.fam-f.sav;
+  return {c,f,sp,spent,days,free,left:free-spent}}
+function cyclesWithData(){const out=[0];for(let k=1;k<24;k++){const c=cycle(k);if(S.spends.some(s=>s.d>=c.sk&&s.d<c.ek)||S.receipts.some(r=>r.d>=c.sk&&r.d<c.ek))out.push(k)}return out}
+const fmtD=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const cname=c=>`${fmtD(c.st)} – ${fmtD(new Date(c.en-864e5))} ${new Date(c.en-864e5).getFullYear()}`;
+function renderReport(){
+  const ks=cyclesWithData();if(ks.indexOf(rK)<0)rK=0;
+  $('rSel').innerHTML=ks.map(k=>`<option value="${k}"${k===rK?' selected':''}>${k===0?'This cycle · ':''}${cname(cycle(k))}</option>`).join('');
+  const R=cycleData(rK),{c,f}=R;
+  $('rTitle').textContent=rK===0?'This month so far':'Report for '+cname(c);
+  const pct=f.sal?Math.round(Math.max(R.left,0)/f.sal*100):0;
+  $('rSub').textContent=R.left>=0?`${inr(R.left)} of free money ${rK===0?'still unspent':'left over'}, ${pct}% of salary. Plus ${inr(f.sav)} went to savings.`:`Spending went ${inr(-R.left)} over the free money.`;
+  const tiles=[['Salary',f.sal],['Bills & EMIs',f.bill+f.emi],['For Mom',f.fam],['Savings',f.sav],['Spent',R.spent],[R.left>=0?'Left over':'Overspent',Math.abs(R.left),1]];
+  $('rTiles').innerHTML=tiles.map(t=>`<div class="tile${t[2]?' key':''}"><small>${t[0]}</small><b class="num">${inr(t[1])}</b></div>`).join('');
+  const by={};R.sp.forEach(s=>{const k=s.c||'Other';by[k]=(by[k]||0)+ +s.a});
+  const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]),mx=cats.length?cats[0][1]:1;
+  $('rCat').innerHTML=cats.length?cats.map(([k,v])=>`<div class="crow"><span>${esc(k)}</span><div class="tr"><div style="width:${v/mx*100}%"></div></div><span class="num">${inr(v)} <span class="mut">${R.spent?Math.round(v/R.spent*100):0}%</span></span></div>`).join(''):'<p class="empty">No spending logged in this cycle.</p>';
+  const lim=Math.max(R.free,0)/R.days;$('rLim').textContent=inr(lim)+'/day';
+  const daily=[];for(let i=0;i<R.days;i++){const d=new Date(c.st.getFullYear(),c.st.getMonth(),c.st.getDate()+i),key=dk(d);daily.push({key,d,v:R.sp.filter(s=>s.d===key).reduce((a,s)=>a+ +s.a,0),fut:d>c.t})}
+  const dm=Math.max(lim,...daily.map(x=>x.v),1);
+  $('rDays').innerHTML=daily.map(x=>`<div class="${x.fut?'fut':x.v>lim?'over':''}" style="height:${x.fut?2:Math.max(x.v/dm*100,1)}%" title="${fmtD(x.d)}: ${inr(x.v)}"></div>`).join('');
+  $('rD1').textContent=fmtD(c.st);$('rD2').textContent=fmtD(new Date(c.en-864e5));
+  const rows=cyclesWithData().map(k=>{const d=cycleData(k);const el=k===0?Math.max(1,Math.round((d.c.t-d.c.st)/864e5)+1):d.days;
+    return `<tr><td>${k===0?'This cycle':cname(d.c)}</td><td class="num">${inr(d.f.sal)}${salFor(d.c).got?'':' <span class="mut">est.</span>'}</td><td class="num">${inr(d.spent)}</td><td class="num">${inr(d.spent/el)}</td><td class="num">${inr(d.f.fam)}</td><td class="num">${inr(d.f.sav)}</td><td class="num" style="color:${d.left<0?'var(--bad)':'inherit'}">${d.left<0?'−':''}${inr(Math.abs(d.left))}</td></tr>`}).join('');
+  $('rHist').innerHTML=`<thead><tr><th>Pay cycle</th><th>Salary</th><th>Spent</th><th>Per day</th><th>For Mom</th><th>Saved</th><th>Left over</th></tr></thead><tbody>${rows}</tbody>`;
+}
+$('rSel').addEventListener('change',e=>{rK=+e.target.value;renderReport()});
+function reportText(){const R=cycleData(rK),f=R.f,by={};R.sp.forEach(s=>{const k=s.c||'Other';by[k]=(by[k]||0)+ +s.a});
+  return [`*Salary report: ${cname(R.c)}*`,`Salary: ${inr(f.sal)}`,`Bills & EMIs: ${inr(f.bill+f.emi)}`,`For Mom: ${inr(f.fam)}`,`Savings: ${inr(f.sav)}`,`Spent: ${inr(R.spent)}`,`${R.left>=0?'Left over':'Overspent'}: ${inr(Math.abs(R.left))}`,'',`*Spending by category*`,...Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k}: ${inr(v)}`)].join('\n')}
+$('rCopy').addEventListener('click',async()=>{const b=$('rCopy');try{await navigator.clipboard.writeText(reportText());b.textContent='Copied ✓'}catch(e){b.textContent='Copy not allowed here'}setTimeout(()=>b.textContent='Copy report (for WhatsApp)',2500)});
+/* ---------- Google Drive + download ---------- */
+const GD='Google Drive';
+const stamp=()=>{const d=new Date();return `${dk(d)} ${pad(d.getHours())}-${pad(d.getMinutes())}`};
+const errText=e=>{const c=e&&e.code;
+  if(c==='needs_reauth')return 'Google Drive needs reconnecting. Go to claude.ai Settings → Connectors.';
+  if(c==='server_not_connected'||c==='selection_required')return "Google Drive isn't connected. Check claude.ai Settings → Connectors.";
+  if(c==='approval_required'||c==='not_in_manifest')return 'Google Drive was not allowed for this page. Tap the button again and choose Allow.';
+  if(c==='server_unavailable'||c==='upstream_error')return 'Google Drive did not answer. Wait a moment and try again.';
+  if(c==='blocked_by_policy')return 'Google Drive is not available for this page.';
+  return 'Something went wrong with Google Drive'+(e&&e.message?': '+e.message:'.');};
+const texts=r=>{const out=[];if(r&&r.content)for(const b of r.content)if(b&&b.type==='text')out.push(b.text);
+  const walk=v=>{if(typeof v==='string')out.push(v);else if(v&&typeof v==='object')Object.values(v).forEach(walk)};walk(r&&r.structuredContent);walk(r&&r.payload);return out};
+const findFiles=r=>{const seen={},out=[];
+  const walk=v=>{if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object'){const t=v.title||v.name;if(v.id&&typeof t==='string'&&!seen[v.id]){seen[v.id]=1;out.push({id:String(v.id),t,m:v.modifiedTime||v.modified_time||''})}Object.values(v).forEach(walk)}else if(typeof v==='string'&&v.trim().startsWith('{')){try{walk(JSON.parse(v))}catch(e){}}};
+  walk(r&&r.structuredContent);walk(r&&r.payload);if(r&&r.content)r.content.forEach(b=>b&&b.type==='text'&&walk(b.text));
+  return out.filter(f=>f.t.indexOf('Salary planner backup')===0).sort((a,b)=>b.t.localeCompare(a.t))};
+let mcp=null;
+const gdSet=(badge,ok,text,showConn,showBtns)=>{$('gdBadge').textContent=badge;$('gdBadge').className='sstat'+(ok?' ok':'');$('gdStat').textContent=text;$('gdConnWrap').hidden=!showConn;$('gdBtns').hidden=!showBtns};
+let gdChecked=false;
+if(SA)$('gd').hidden=true;
+setTimeout(()=>{if(SA)return;if(!gdChecked)gdSet('Not available',false,'Google Drive cannot be reached from this view (for example the side panel next to a chat). Open the planner on its own page at claude.ai/artifact/NHVL1bJyDgqe3J2Vpe1AyD while signed in to Claude, then reload. Until then, use Copy backup.',false,false)},15000);
+async function gdCheck(){
+  if(!mcp){gdSet('Not available',false,'Google Drive cannot be reached from this view (for example the side panel next to a chat). Open the planner on its own page at claude.ai/artifact/NHVL1bJyDgqe3J2Vpe1AyD while signed in to Claude, then reload. Until then, use Copy backup.',false,false);return}
+  try{const r=await mcp.listTools('Google Drive');const s=(r&&r.servers||[]).find(x=>x.server==='Google Drive');
+    if(!s||!s.tools||!s.tools.length)gdSet('Not connected',false,'Google Drive is not connected to your Claude account yet. Tap Connect Google Drive. If nothing happens, go to claude.ai → Settings → Connectors, connect Google Drive, then reload this page.',true,false);
+    else if(s.authStatus==='needs_reauth')gdSet('Reconnect',false,'Your Google Drive sign-in has expired. Tap Connect Google Drive, or reconnect it in claude.ai → Settings → Connectors.',true,false);
+    else gdSet(s.authStatus==='connected'?'Connected':'Ready',true,'Backups are saved as "Salary planner backup" files in your Google Drive. The first time, Claude asks you to allow it, so tap Allow.',false,true);
+  }catch(e){gdSet('Not available',false,errText(e),true,false)}
+}
+$('gdConn').addEventListener('click',async()=>{if(!mcp)return;const b=$('gdConn');b.textContent='Connecting…';
+  try{await mcp.callTool(GD,'search_files',{query:"title contains 'Salary planner backup' and trashed = false",pageSize:1,excludeContentSnippets:true},{cache:false});gdSet('Connected',true,'Google Drive is connected. Tap Back up to Google Drive to save your first backup.',false,true)}
+  catch(e){gdSet('Not connected',false,errText(e),true,false)}
+  b.textContent='Connect Google Drive'});
+(async()=>{try{if(window.claude&&claude.use)mcp=await claude.use('mcp')}catch(e){}gdChecked=true;gdCheck();
+  let dl=null;try{dl=SA?{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}}:await claude.use('downloads')}catch(e){}
+  if(dl){$('rDown').hidden=false;$('rDown').addEventListener('click',async()=>{const R=cycleData(rK);const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+    const csv=['Date,Category,Note,Amount',...[...R.sp].sort((a,b)=>a.d.localeCompare(b.d)).map(s=>[s.d,q(s.c||'Other'),q(s.n||''),s.a].join(','))].join('\n');
+    try{await dl.save({filename:`Spending ${dk(R.c.st)} to ${dk(new Date(R.c.en-864e5))}.csv`,data:new Blob([csv],{type:'text/csv'})})}catch(e){}});
+    $('bkDown').hidden=false;$('bkDown').addEventListener('click',async()=>{try{await dl.save({filename:`Salary planner backup ${stamp()}.json`,data:new Blob([code()],{type:'application/json'})});markBk('a file');msg('Backup file saved to your downloads.')}catch(e){msg('Download was cancelled or not allowed.',true)}})}
+})();
+let busy=false;
+async function driveBackup(){if(busy||!mcp)return;busy=true;const bs=[$('gdSave'),$('hSave').querySelector('span'),$('bSave')],old=bs.map(b=>b.textContent);bs.forEach(b=>b.textContent='Saving…');
+  try{await mcp.callTool(GD,'create_file',{title:`Salary planner backup ${stamp()}.txt`,textContent:code(),contentMimeType:'text/plain',disableConversionToGoogleType:true});
+    markBk('Google Drive');msg('Saved to your Google Drive ✓ (file "Salary planner backup '+stamp()+'")')}
+  catch(err){msg(err&&err.code==='server_unavailable'?'Google Drive did not confirm. Tap "Restore from Google Drive" to check if it was saved before trying again.':errText(err),true);$('bStat').textContent=errText(err)}
+  busy=false;bs.forEach((b,i)=>b.textContent=old[i])}
+$('gdSave').addEventListener('click',driveBackup);
+$('gdList').addEventListener('click',async e=>{if(busy||!mcp)return;busy=true;const b=e.target;b.textContent='Looking…';$('gdFiles').innerHTML='';
+  try{const r=await mcp.callTool(GD,'search_files',{query:"title contains 'Salary planner backup' and trashed = false",orderBy:'modifiedTime desc',pageSize:20,excludeContentSnippets:true},{cache:false});
+    const fs=findFiles(r);
+    if(!fs.length)msg('No backups found in your Google Drive yet. Tap "Back up to Google Drive" first.',true);
+    else{msg('Pick a backup to restore. This replaces the data on this device.');
+      $('gdFiles').innerHTML=fs.map(f=>`<li class="it"><span class="t"><b>${esc(f.t.replace(/\.txt$|\.json$/,''))}</b></span><button class="ghost mini" data-gd="${esc(f.id)}">Restore this</button></li>`).join('')}}
+  catch(err){msg(errText(err),true)}
+  busy=false;b.textContent='Restore from Google Drive'});
+$('gdFiles').addEventListener('click',async e=>{const b=e.target.closest('[data-gd]');if(!b||busy)return;
+  if(b.dataset.armed!=='1'){dialog('Restore from Google Drive?',b.closest('li').querySelector('b').textContent,'','This replaces the data on this device with this backup.','Restore',()=>{b.dataset.armed='1';b.click()});return}
+  busy=true;b.textContent='Restoring…';
+  try{const r=await mcp.callTool(GD,'read_file_content',{fileId:b.dataset.gd},{cache:false});
+    const t=texts(r).find(s=>s.indexOf('"bills"')>-1);
+    if(!t)throw {code:'x',message:'could not read that file'};
+    const i=t.indexOf('{'),j=t.lastIndexOf('}');restore(t.slice(i,j+1));$('gdFiles').innerHTML=''}
+  catch(err){msg(err&&err.code==='x'?'Could not read that backup file.':errText(err),true);b.textContent='Restore this';b.dataset.armed=''}
+  busy=false});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
