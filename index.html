@@ -2,13 +2,14 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Salary planner</title>
-<meta name="claude:search" content="A payday salary planner that splits a monthly salary into bills, loan EMIs, savings goals and free spending money. It works out a daily spending limit until the next payday and lets you log each day's spending. It includes monthly reports with spending by category and a day-by-day chart, and a monthly amount for family. You can back up to Google Drive, download a backup file, or copy a backup code and restore it later. Soft sage background with white rounded cards, lime buttons, a grid-paper hero card with a big safe-to-spend figure and a percent-used ring, and a pay-cycle split bar, in Indian rupees. Salary receipts can be logged each month so changes in pay are tracked. Similar to an envelope budgeting or paycheck planner app.">
+<meta name="claude:search" content="A payday salary planner that splits a monthly salary into bills, loan EMIs, savings goals and free spending money. It works out a daily spending limit until the next payday and lets you log each day's spending. It includes monthly reports with spending by category and a day-by-day chart, and a monthly amount for family. You can back up to Google Drive, download a backup file, or copy a backup code and restore it later. Soft sage background with white rounded cards, lime buttons, a grid-paper hero card with a big safe-to-spend figure and a percent-used ring, and a pay-cycle split bar, in Indian rupees. Salary receipts can be logged each month so changes in pay are tracked. Sign in with Google or email to sync between devices, and install it to the home screen as an app. Similar to an envelope budgeting or paycheck planner app.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0B0D10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Salary planner">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -91,7 +92,11 @@ button.x{background:transparent;border:0;color:var(--mut);padding:0 10px;font-si
 <style>
 .duo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin-bottom:20px}
 .ico{width:52px;height:52px;border-radius:16px;background:var(--card2);display:grid;place-items:center;color:var(--bill);flex:none}
-.bcard{flex-direction:row!important;align-items:center;gap:16px!important}
+.bcard{flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:14px 16px!important}.bcard .tx{flex:1 1 200px}
+.gb{display:flex;gap:8px;flex:1 1 100%}.gb #bSave{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;font-size:17px}.gb #bLater{flex:none;min-height:52px}
+.appc{flex-direction:row!important;align-items:center;gap:14px!important;margin-top:20px}.appc .tx{flex:1}.appc .tx b{display:block;font-size:17px}#bCard{order:-1}
+.steps ol{margin:6px 0 12px;padding-left:20px}.steps li{margin:4px 0}.kbd{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:13px}
+#ovEmail input{width:100%}
 .bcard .tx{flex:1}.bcard b{display:block;font-size:17px}
 .sstat{font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--card2);color:var(--mut)}.sstat.ok{background:var(--y);color:#0B0D10}
 .sadd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.sadd button{grid-column:1/-1}
@@ -115,10 +120,35 @@ button.x{background:transparent;border:0;color:var(--mut);padding:0 10px;font-si
     </div>
     <div class="card bcard" id="bCard">
       <div class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z"/></svg></div>
-      <div class="tx"><b>Save your data</b><span class="note" id="bStat" style="font-size:15px">Not backed up yet. Tap Save to download a backup file.</span></div>
-      <button type="button" class="ghost" id="bSave" style="color:var(--acc);border:0;background:transparent">Save</button>
+      <div class="tx"><b id="bTitle">Save your data</b><span class="note" id="bStat" style="font-size:15px">Not backed up yet. Keep it safe with Google.</span></div>
+      <div class="gb">
+        <button type="button" id="bSave"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z"/></svg><span>Save with Google</span></button>
+        <button type="button" class="ghost" id="bLater">Later</button>
+      </div>
+      <button type="button" class="ghost mini" id="bEmail" style="border:0;background:transparent;color:var(--mut);text-decoration:underline">Use email instead</button>
     </div>
   </div>
+  <div class="card appc" id="appCard" hidden>
+    <div class="ico" style="color:var(--acc)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7m-3-3 3 3 3-3M10 18h4"/></svg></div>
+    <div class="tx"><b>Use it as an app</b><span class="note" style="font-size:15px">Add it to your home screen. Works offline.</span></div>
+    <button type="button" id="appHow">How</button>
+    <button type="button" class="x" id="appX" aria-label="Hide">×</button>
+  </div>
+  <div class="ov" id="ovEmail" hidden><form class="dlg" id="emForm" role="dialog" aria-modal="true" aria-labelledby="emT">
+    <h3 id="emT">Save with email</h3>
+    <p class="note" style="margin:0">Use the same email and password on every device to see the same data. First time? Tap Create account.</p>
+    <input id="emE" type="email" autocomplete="username" placeholder="Email" required aria-label="Email">
+    <input id="emP" type="password" autocomplete="current-password" placeholder="Password (6+ characters)" minlength="6" required aria-label="Password">
+    <p class="note" id="emMsg" style="margin:0;color:var(--bad)"></p>
+    <div class="btns"><button type="button" class="ghost" id="emNo">Cancel</button><button type="button" class="ghost" id="emNew">Create account</button><button id="emGo">Sign in</button></div>
+  </form></div>
+  <div class="ov" id="ovApp" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="apT">
+    <h3 id="apT">Add it to your home screen</h3>
+    <div class="steps"><b>iPhone (Safari)</b><ol><li>Tap the Share button <span class="kbd">⬆</span> at the bottom.</li><li>Scroll and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Open the planner from its ₹ icon from now on.</li></ol>
+    <b>Android (Chrome)</b><ol><li>Tap the menu <span class="kbd">⋮</span> at the top right.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li></ol>
+    <b>Computer (Chrome or Edge)</b><ol><li>Click the install icon at the right end of the address bar, then <b>Install</b>.</li></ol></div>
+    <div class="btns"><button type="button" id="apOk">Got it</button></div>
+  </div></div>
 </section>
 
 <style>
@@ -229,7 +259,7 @@ table.hist{width:100%;border-collapse:collapse;margin-top:8px}table.hist th,tabl
   </style>
   <div class="bk" id="backup">
     <h2>Backup &amp; restore</h2>
-    <p class="note" style="margin:0">Your data is saved in this browser on this device. To keep it safe, or to move it to your other device, tap Save (or Download backup file) and keep the file, for example in WhatsApp or Google Drive. On the other device, choose that file below and tap Restore. Keep a copy in Google Drive, or tap <b>Copy backup</b> and paste the code somewhere safe, like WhatsApp "Message yourself". To bring a copied code back, paste it below and tap <b>Restore</b>.</p>
+    <p class="note" style="margin:0">Tap Save with Google (or use email) and your data syncs automatically, so your phone and computer show the same figures. A backup file is still a good extra safety net: Download backup file keeps a copy you can restore below. Keep a copy in Google Drive, or tap <b>Copy backup</b> and paste the code somewhere safe, like WhatsApp "Message yourself". To bring a copied code back, paste it below and tap <b>Restore</b>.</p>
     <div class="gd" id="gd">
       <h3 style="margin:0;font-size:17px;display:flex;justify-content:space-between;gap:8px;align-items:center">Google Drive <span class="sstat" id="gdBadge">Checking…</span></h3>
       <p class="note" style="margin:0" id="gdStat">Checking whether Google Drive is available here…</p>
@@ -447,12 +477,13 @@ addMore.addEventListener('click',()=>{$('sf').hidden=false;$('sk').value='bonus'
 /* ---------- Backup status ---------- */
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hours ago':Math.round(m/1440)+' days ago'};
 function renderBk(){if(syncOn){const pend=pushing||pushT;$('hDot').className='dot'+(pend?' on':'');$('bCard').style.borderColor='var(--line)';
-    $('bStat').textContent=syncErr?'Sync problem: '+syncErr+' Your data is still saved on this device.':pend?'Syncing to your Claude account…':`Synced to your Claude account ${S.syncAt?ago(S.syncAt):'just now'}. Open the planner signed in on any device to see the same data.`;return}
+    $('bStat').textContent=syncErr?'Sync problem: '+syncErr+' Your data is still saved on this device.':pend?'Syncing…':`Synced ${S.syncAt?ago(S.syncAt):'just now'} as ${fbUser&&fbUser.email||'you'}. Sign in with the same account on any device to see the same data.`;return}
+  if(SA&&S.bkWhere!=='a file'){$('bStat').textContent='Not backed up yet. Keep it safe with Google.';$('hDot').className='dot on';$('bCard').style.borderColor='var(--bill)';return}
   const dirty=!S.lastBk||(S.chg||0)>S.lastBk;$('hDot').className='dot'+(dirty?' on':'');
-  $('bStat').textContent=!S.lastBk?'Not backed up yet. Tap Save to download a backup file.':dirty?`Last saved ${ago(S.lastBk)}${S.bkWhere?' to '+S.bkWhere:''}. You've made changes since.`:`Saved ${ago(S.lastBk)}${S.bkWhere?' to '+S.bkWhere:''}. All safe.`;
+  $('bStat').textContent=!S.lastBk?'Not backed up yet. Keep it safe with Google.':dirty?`Last saved ${ago(S.lastBk)}${S.bkWhere?' to '+S.bkWhere:''}. You've made changes since.`:`Saved ${ago(S.lastBk)}${S.bkWhere?' to '+S.bkWhere:''}. All safe.`;
   $('bCard').style.borderColor=dirty?'var(--bill)':'var(--line)'}
 function markBk(where){S.lastBk=Date.now();S.bkWhere=where;saveLocal();renderBk()}
-async function quickSave(){if(SA){$('bkDown').click();return}if(syncOn){clearTimeout(pushT);pushT=null;await push();return}if(mcp){await driveBackup();return}
+async function quickSave(){if(SA&&!syncOn){gSignIn();return}if(syncOn){clearTimeout(pushT);pushT=null;await push();return}if(mcp){await driveBackup();return}
   document.getElementById('backup').scrollIntoView({behavior:'smooth',block:'start'});msg($('gdStat').textContent,true)}
 $('hSave').addEventListener('click',quickSave);$('bSave').addEventListener('click',quickSave);
 /* ---------- Sync with Claude account (db) ---------- */
@@ -463,8 +494,8 @@ const monthsOf=()=>{const m={};S.spends.forEach(s=>{const k=String(s.d).slice(0,
 function schedPush(){if(!syncOn||applying)return;clearTimeout(pushT);pushT=setTimeout(()=>{pushT=null;push()},1200);renderBk()}
 async function push(){if(!syncOn||S.sample)return;if(pushing){schedPush();return}pushing=true;syncErr='';renderBk();
   try{const m=monthsOf(),keys=new Set([...Object.keys(m),...Object.keys(lastMonths)]);
-    for(const k of keys){const j=JSON.stringify(m[k]||[]);if(lastMonths[k]!==j){await DB.doc(base+'/lists/spends/'+k).set({items:m[k]||[]});lastMonths[k]=j}}
-    await stRef.set({u:S.chg||Date.now(),dev:DEV,s:stateOf()});S.syncAt=Date.now();saveLocal()}
+    for(const k of keys){const j=JSON.stringify(m[k]||[]);if(lastMonths[k]!==j){await DB.doc(base+'/lists/spends/'+k).set(JSON.parse(JSON.stringify({items:m[k]||[]})));lastMonths[k]=j}}
+    await stRef.set(JSON.parse(JSON.stringify({u:S.chg||Date.now(),dev:DEV,s:stateOf()})));S.syncAt=Date.now();saveLocal()}
   catch(e){syncErr=(e&&e.message)||'could not save.'}
   pushing=false;renderBk()}
 async function pull(first){
@@ -475,7 +506,7 @@ async function pull(first){
   if((+d.u||0)>(S.chg||0)||(S.sample&&first)){
     const spends=[];lastMonths={};(cs.docs||[]).forEach(doc=>{const it=(doc.data()||{}).items||[];lastMonths[doc.id]=JSON.stringify(it);it.forEach(x=>spends.push(Object.assign({},x)))});
     applying=true;S=Object.assign({receipts:[],trash:[],bills:[],goals:[]},JSON.parse(JSON.stringify(d.s||{})),{spends,chg:+d.u||Date.now(),sample:false,syncAt:Date.now()});
-    saveLocal();render();applying=false;if(first)toast('Loaded your data from your Claude account');return 'pulled'}
+    saveLocal();render();applying=false;if(first)toast('Loaded your saved data');return 'pulled'}
   (cs.docs||[]).forEach(doc=>{lastMonths[doc.id]=JSON.stringify((doc.data()||{}).items||[])});
   return 'older'}
 let syncTried=false;
@@ -590,6 +621,50 @@ $('gdFiles').addEventListener('click',async e=>{const b=e.target.closest('[data-
     const i=t.indexOf('{'),j=t.lastIndexOf('}');restore(t.slice(i,j+1));$('gdFiles').innerHTML=''}
   catch(err){msg(err&&err.code==='x'?'Could not read that backup file.':errText(err),true);b.textContent='Restore this';b.dataset.armed=''}
   busy=false});
+
+/* ---------- Firebase: Save with Google / email ---------- */
+const FBC={apiKey:"AIzaSyCNTtLQ_itXPwy5ZaYZ3-i98rPSFKtOYhc",authDomain:"salary-planner-81a5b.firebaseapp.com",projectId:"salary-planner-81a5b",storageBucket:"salary-planner-81a5b.firebasestorage.app",messagingSenderId:"696819420253",appId:"1:696819420253:web:ca533c8436223b5a52d1b4"};
+let fbUser=null,fbUnsub=null,FA=null;
+const isStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function bkButtons(){const on=!!fbUser;$('bSave').querySelector('span').textContent=on?'Sign out':'Save with Google';$('bSave').classList.toggle('ghost',on);
+  $('bLater').hidden=on;$('bEmail').hidden=on;$('bTitle').textContent=on?'Your data is synced':'Save your data';
+  const later=+lsGet('sp.later')||0;$('bCard').hidden=!on&&Date.now()<later}
+function fbErr(e){const c=(e&&e.code)||'';return c==='auth/network-request-failed'?'No internet connection.':c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-login-credentials'?'Email or password is wrong. First time? Tap Create account.':c==='auth/email-already-in-use'?'That email already has an account. Tap Sign in.':c==='auth/weak-password'?'Use at least 6 characters for the password.':c==='auth/invalid-email'?'That email address does not look right.':c==='auth/unauthorized-domain'?'This website is not allowed to sign in yet.':(e&&e.message)||'Sign-in did not work.'}
+async function fbStart(u){DB=firebase.firestore();base='users/'+u.uid+'/p';stRef=DB.doc(base+'/state');syncErr='';
+  try{const r=await pull(true);syncOn=true;if(r==='none'||r==='older'){if(!S.sample)push()}renderBk();
+    fbUnsub=stRef.onSnapshot(snap=>{if(!snap||(snap.metadata&&snap.metadata.fromCache)||!snap.exists)return;const d=snap.data();if(d&&d.dev!==DEV&&(+d.u||0)>(S.chg||0))pull(false).catch(()=>{})},()=>{});
+  }catch(e){syncErr=(e&&e.message)||'could not connect.';syncOn=true;renderBk()}}
+function fbStop(){if(fbUnsub){try{fbUnsub()}catch(e){}fbUnsub=null}syncOn=false;clearTimeout(pushT);pushT=null;renderBk()}
+async function gSignIn(){if(!FA){toast('Sign-in is still loading. Check your internet and try again.');return}
+  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  try{await FA.signInWithPopup(p)}
+  catch(e){const c=(e&&e.code)||'';
+    if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;
+    if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'||c==='auth/web-storage-unsupported'){try{await FA.signInWithRedirect(p);return}catch(e2){e=e2}}
+    $('bStat').textContent='Google sign-in did not work ('+fbErr(e)+'). Try "Use email instead".'}}
+$('bSave').addEventListener('click',ev=>{ev.stopImmediatePropagation();if(fbUser)dialog('Sign out?',fbUser.email||'',''," Your data stays on this device. Sign in again to keep syncing.",'Sign out',()=>FA.signOut());else gSignIn()},true);
+$('bLater').addEventListener('click',()=>{lsSet('sp.later',String(Date.now()+3*864e5));bkButtons()});
+$('bEmail').addEventListener('click',()=>{$('emMsg').textContent='';$('ovEmail').hidden=false;$('emE').focus()});
+$('emNo').addEventListener('click',()=>{$('ovEmail').hidden=true});
+async function emAuth(create){const e=$('emE').value.trim(),p=$('emP').value;if(!e||p.length<6){$('emMsg').textContent='Enter your email and a password of 6+ characters.';return}
+  if(!FA){$('emMsg').textContent='Sign-in is still loading. Check your internet.';return}
+  try{if(create)await FA.createUserWithEmailAndPassword(e,p);else await FA.signInWithEmailAndPassword(e,p);$('ovEmail').hidden=true;$('emP').value=''}catch(err){$('emMsg').textContent=fbErr(err)}}
+$('emForm').addEventListener('submit',ev=>{ev.preventDefault();emAuth(false)});
+$('emNew').addEventListener('click',()=>emAuth(true));
+/* app card */
+function appCard(){$('appCard').hidden=isStandalone()||lsGet('sp.appx')==='1'}
+$('appHow').addEventListener('click',()=>{$('ovApp').hidden=false;$('apOk').focus()});
+$('apOk').addEventListener('click',()=>{$('ovApp').hidden=true});
+$('appX').addEventListener('click',()=>{lsSet('sp.appx','1');appCard()});
+appCard();
+function fbInit(){if(!window.firebase||!firebase.initializeApp){$('bStat').textContent='Sign-in could not load. Check your internet. Your data is still saved on this device.';return}
+  try{firebase.initializeApp(FBC);FA=firebase.auth();
+    FA.getRedirectResult().catch(e=>{$('bStat').textContent=fbErr(e)});
+    FA.onAuthStateChanged(u=>{const was=fbUser&&fbUser.uid;fbUser=u;bkButtons();if(u&&u.uid!==was){fbStop();fbStart(u)}else if(!u){fbStop()}});
+  }catch(e){$('bStat').textContent='Sign-in could not start: '+((e&&e.message)||'')}}
+bkButtons();
+(function loadFb(){const v='10.14.1',libs=['app','auth','firestore'];let i=0;const next=()=>{if(i>=libs.length){fbInit();return}const s=document.createElement('script');s.src=`https://www.gstatic.com/firebasejs/${v}/firebase-${libs[i++]}-compat.js`;s.onload=next;s.onerror=()=>{$('bStat').textContent='Sign-in could not load. Check your internet. Your data is still saved on this device.'};document.head.appendChild(s)};next()})();
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
